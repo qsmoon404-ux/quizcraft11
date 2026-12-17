@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="glass-card p-5">
+            <h2 class="fw-bold mb-4 text-center">Вход в систему</h2>
+            
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger shadow-sm">
+                    {% for error in form.non_field_errors %}
+                        <div class="d-flex flex-column align-items-start gap-2">
+                            <span><i class="bi bi-exclamation-triangle-fill"></i> {{ error }}</span>
+                            {% if "не существует" in error %}
+                                <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="btn btn-sm btn-danger mt-1">Создать аккаунт</a>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Имя пользователя</label>
+                    <input type="text" name="username" class="form-control form-control-lg bg-light" required>
+                </div>
+                
+                <!-- ПОЛЕ ПАРОЛЯ С ГЛАЗИКОМ -->
+                <div class="mb-4 position-relative">
+                    <label class="form-label fw-semibold">Пароль</label>
+                    <input type="password" name="password" id="login_password" class="form-control form-control-lg bg-light pe-5" required>
+                    <i class="bi bi-eye-slash position-absolute text-muted" id="toggleLoginPassword" style="top: 42px; right: 15px; cursor: pointer; font-size: 1.2rem; z-index: 10;"></i>
+                </div>
+                
+                <button class="btn btn-brand w-100 py-2 fs-5" type="submit">Войти</button>
+            </form>
+            
+            <p class="mt-4 text-center text-muted">
+                Нет аккаунта?
+                <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="fw-semibold text-decoration-none">Создать бесплатно</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- СКРИПТ ДЛЯ ГЛАЗИКА -->
+<script>
+    document.getElementById('toggleLoginPassword').addEventListener('click', function () {
+        const input = document.getElementById('login_password');
+        if (input.type === 'password') {
+            input.type = 'text';
+            this.classList.remove('bi-eye-slash');
+            this.classList.add('bi-eye');
+        } else {
+            input.type = 'password';
+            this.classList.remove('bi-eye');
+            this.classList.add('bi-eye-slash');
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}Каталог тестов{% endblock %}
+{% block content %}
+<div class="glass-card p-4 mb-4 fade-up">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <span class="badge text-bg-primary rounded-pill mb-2">Каталог и прямые ссылки</span>
+            <h1 class="h3 fw-bold mb-2">Найдите тест и проверьте себя</h1>
+            <p class="text-muted mb-0">Проходите открытые тесты сообщества или вставьте ссылку от преподавателя для быстрого перехода.</p>
+        </div>
+        <div class="col-lg-5">
+            <div class="p-3 rounded-4 bg-light border">
+                <label class="form-label fw-semibold small mb-1"><i class="bi bi-link-45deg text-primary"></i> Перейти по ссылке учителя</label>
+                <form id="linkForm" onsubmit="goToLink(event)" class="d-flex gap-2">
+                    <input type="url" id="teacherLink" class="form-control" placeholder="http://.../p/slug/" required>
+                    <button class="btn btn-brand px-3" type="submit">Перейти</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0"><i class="bi bi-grid-3x3-gap me-1 text-primary"></i> Доступные тесты ({{ polls|length }})</h2>
+</div>
+
+{% if polls %}
+<div class="row g-4">
+    {% for poll in polls %}
+    <div class="col-md-6 col-lg-4 fade-up">
+        <div class="glass-card glass-card-hover p-4 h-100 d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge text-bg-light border">Тест</span>
+                {% if poll.pk in taken_poll_ids %}
+                    <span class="badge text-bg-secondary rounded-pill"><i class="bi bi-check2-all me-1"></i> Пройден</span>
+                {% else %}
+                    <span class="badge text-bg-success rounded-pill">Доступен</span>
+                {% endif %}
+            </div>
+            <h5 class="fw-bold mb-2">{{ poll.title }}</h5>
+            <p class="text-muted small flex-grow-1">{{ poll.description|default:"Автор не добавил описание, но тест уже готов к прохождению."|truncatechars:110 }}</p>
+
+            <div class="d-flex justify-content-between small text-muted mb-3 pt-2 border-top">
+                <span><i class="bi bi-person me-1"></i> {{ poll.owner.username }}</span>
+                <span><i class="bi bi-list-check me-1"></i> {{ poll.questions.count }} вопр.</span>
+            </div>
+
+            {% if poll.pk in taken_poll_ids %}
+                <button class="btn btn-secondary btn-sm w-100" disabled>Вы уже прошли</button>
+            {% else %}
+                <a href="{% url 'poll_take' poll.slug %}" class="btn btn-brand btn-sm w-100 py-2">
+                    Пройти тест <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass-card text-center p-5 fade-up">
+    <div class="display-4 text-muted mb-2"><i class="bi bi-inbox"></i></div>
+    <h3 class="h5 fw-bold">Пока нет опубликованных тестов других авторов</h3>
+    <p class="text-muted mb-3">Если преподаватель дал вам прямую ссылку, вставьте её в поле выше.</p>
+    <a href="{% url 'poll_list' %}" class="btn btn-soft">Перейти к моим тестам</a>
+</div>
+{% endif %}
+
+<script>
+    function goToLink(event) {
+        event.preventDefault();
+        let url = document.getElementById('teacherLink').value.trim();
+        if (url.endsWith('/')) url = url.slice(0, -1);
+        let parts = url.split('/');
+        let slug = parts[parts.length - 1];
+        if (slug) {
+            window.location.href = "/p/" + slug + "/";
+        } else {
+            alert("Пожалуйста, вставьте корректную ссылку.");
+        }
+    }
+</script>
+{% endblock %}

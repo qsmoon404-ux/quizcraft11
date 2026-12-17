@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Мои тесты — QuizCraft{% endblock %}
+{% block content %}
+<div class="glass-card p-4 mb-4 fade-up">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Личный кабинет автора</h1>
+            <p class="text-muted mb-0">Создавайте тесты, публикуйте ссылки и следите за успеваемостью.</p>
+        </div>
+        <a href="{% url 'poll_create' %}" class="btn btn-brand px-4 py-2">
+            <i class="bi bi-plus-circle me-1"></i> Создать тест
+        </a>
+    </div>
+
+    <div class="row g-3 mt-3">
+        <div class="col-6 col-md-4">
+            <div class="p-3 rounded-4 bg-light border">
+                <div class="small text-muted">Всего тестов</div>
+                <div class="fs-3 fw-bold text-primary">{{ polls|length }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4">
+            <div class="p-3 rounded-4 bg-light border">
+                <div class="small text-muted">Активных ссылок</div>
+                <div class="fs-3 fw-bold text-success">{{ active_count }}</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="p-3 rounded-4 bg-light border">
+                <div class="small text-muted">Статус платформы</div>
+                <div class="fw-semibold text-dark mt-1"><i class="bi bi-shield-check text-success me-1"></i> Серверные проверки активны</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if polls %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <button class="btn btn-sm btn-soft filter-btn active" data-filter="all">Все</button>
+    <button class="btn btn-sm btn-outline-secondary rounded-3 filter-btn" data-filter="draft">Черновики</button>
+    <button class="btn btn-sm btn-outline-success rounded-3 filter-btn" data-filter="published">Опубликованные</button>
+    <button class="btn btn-sm btn-outline-secondary rounded-3 filter-btn" data-filter="closed">Закрытые</button>
+</div>
+
+<div class="row g-3" id="pollList">
+    {% for poll in polls %}
+    <div class="col-12 poll-item fade-up" data-status="{{ poll.status }}">
+        <div class="glass-card glass-card-hover p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">
+                        <a href="{% url 'poll_edit' poll.pk %}" class="text-decoration-none text-dark">{{ poll.title }}</a>
+                    </h2>
+                    {% if poll.description %}
+                        <p class="text-muted small mb-2">{{ poll.description|truncatechars:140 }}</p>
+                    {% endif %}
+                    <div class="d-flex flex-wrap gap-3 small text-muted">
+                        <span><i class="bi bi-list-check me-1"></i> Вопросов: <strong>{{ poll.questions.count }}</strong></span>
+                        <span><i class="bi bi-people me-1"></i> Прошли: <strong>{{ poll.responses.count }}</strong></span>
+                        <span><i class="bi bi-calendar3 me-1"></i> {{ poll.created_at|date:"d.m.Y" }}</span>
+                    </div>
+                </div>
+                <span class="badge rounded-pill px-3 py-2 {% if poll.status == 'published' %}text-bg-success{% elif poll.status == 'closed' %}text-bg-secondary{% else %}text-bg-warning{% endif %}">
+                    {{ poll.get_status_display }}
+                </span>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+                <a href="{% url 'poll_edit' poll.pk %}" class="btn btn-sm btn-soft"><i class="bi bi-pencil-square me-1"></i> Редактировать</a>
+                <a href="{% url 'poll_results' poll.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i> Результаты</a>
+                {% if poll.status == 'published' %}
+                    <a href="{% url 'poll_take' poll.slug %}" target="_blank" class="btn btn-sm btn-outline-success"><i class="bi bi-box-arrow-up-right me-1"></i> Открыть ссылку</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="glass-card text-center p-5 fade-up">
+    <div class="display-4 text-primary mb-3"><i class="bi bi-journal-plus"></i></div>
+    <h3 class="h5 fw-bold">У вас пока нет тестов</h3>
+    <p class="text-muted mb-4">Создайте первый тест: добавьте вопросы, отметьте верные ответы и получите готовую ссылку.</p>
+    <a href="{% url 'poll_create' %}" class="btn btn-brand px-4 py-2">Создать первый тест</a>
+</div>
+{% endif %}
+
+<script>
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active', 'btn-soft'));
+            btn.classList.add('active', 'btn-soft');
+            const f = btn.dataset.filter;
+            document.querySelectorAll('.poll-item').forEach(item => {
+                item.style.display = (f === 'all' || item.dataset.status === f) ? 'block' : 'none';
+            });
+        });
+    });
+</script>
+{% endblock %}

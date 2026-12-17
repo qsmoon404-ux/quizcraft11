@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+{% block title %}{{ poll.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <span class="badge {% if poll.form_type == 'test' %}text-bg-primary{% else %}text-bg-info{% endif %} rounded-pill mb-1">
+            {% if poll.form_type == 'test' %}Тест{% else %}Опрос{% endif %}
+            {% if poll.duration_minutes %} · {{ poll.duration_minutes }} мин.{% endif %}
+        </span>
+        <h1 class="h4 mb-0">{{ poll.title }}</h1>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        {% if not locked %}
+            {% if poll.status == 'draft' %}
+                <form method="post" action="{% url 'poll_publish' poll.pk %}" class="m-0">
+                    {% csrf_token %}
+                    <button class="btn btn-success btn-sm" type="submit">Опубликовать</button>
+                </form>
+            {% elif poll.status == 'published' %}
+                <form method="post" action="{% url 'poll_close' poll.pk %}" class="m-0">
+                    {% csrf_token %}
+                    <button class="btn btn-warning btn-sm" type="submit">Закрыть приём</button>
+                </form>
+            {% endif %}
+        {% endif %}
+        <a href="{% url 'poll_results' poll.pk %}" class="btn btn-outline-secondary btn-sm">Результаты</a>
+        <a href="{% url 'poll_delete' poll.pk %}" class="btn btn-outline-danger btn-sm">Удалить</a>
+    </div>
+</div>
+
+{% if poll.status == 'published' %}
+<div class="alert alert-success">
+    <strong>Ссылка для участников:</strong>
+    <code id="poll-url">{{ request.scheme }}://{{ request.get_host }}{% url 'poll_take' poll.slug %}</code>
+    <button class="btn btn-sm btn-outline-success ms-2" type="button" onclick="navigator.clipboard.writeText(document.getElementById('poll-url').innerText)">Копировать</button>
+</div>
+{% elif poll.status == 'closed' %}
+<div class="alert alert-secondary">Приём ответов закрыт. Новые ответы сервер не принимает.</div>
+{% endif %}
+
+{% if locked %}
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <i class="bi bi-lock-fill me-1"></i>
+        <strong>Форма уже имеет ответы.</strong> Настройки, вопросы, ключи, баллы и длительность закреплены.
+    </div>
+    <form method="post" action="{% url 'poll_copy' poll.pk %}" class="m-0">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-warning" type="submit">Создать копию без ответов</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="glass-card p-4 mb-4 {% if locked %}opacity-75{% endif %}">
+    <h2 class="h6 fw-bold mb-3">
+        Настройки формы
+        {% if locked %}<span class="badge text-bg-secondary ms-1">Заблокировано</span>{% endif %}
+    </h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="save_poll" value="1">
+        <fieldset {% if locked %}disabled{% endif %}>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">{{ form.title.label }}</label>
+                    {{ form.title }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Тип формы</label>
+                    {{ form.form_type }}
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Длительность (мин.)</label>
+                    {{ form.duration_minutes }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold">{{ form.description.label }}</label>
+                    {{ form.description }}
+                </div>
+                <div class="col-12">
+                    <div class="form-check">
+                        {{ form.require_auth }}
+                        <label class="form-check-label" for="id_require_auth">
+                            Только для зарегистрированных пользователей (гостям вход запрещён)
+                        </label>
+                    </div>
+                </div>
+            </div>
+            {% if not locked %}
+                <button class="btn btn-brand btn-sm mt-3" type="submit">Сохранить настройки</button>
+            {% endif %}
+        </fieldset>
+        {% if locked %}
+            <div class="small text-muted mt-2">Изменение настроек заблокировано после первых ответов. Создайте копию, чтобы отредактировать.</div>
+        {% endif %}
+    </form>
+</div>
+
+{% if not locked %}
+<div class="glass-card p-4 mb-4">
+    <h2 class="h6 fw-bold mb-3">Добавить вопрос</h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="add_question" value="1">
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Текст вопроса <span class="text-danger">*</span></label>
+            {{ qform.text }}
+            {% for e in qform.text.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Тип вопроса</label>
+                {{ qform.qtype }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Максимальный балл</label>
+                {{ qform.points }}
+                <div class="form-text">Например: 1, 2, 3…</div>
+            </div>
+            <div class="col-md-4 form-check mt-4 pt-2">
+                {{ qform.required }} <label class="form-check-label">Обязательный</label>
+            </div>
+        </div>
+
+        <div id="text-mode-section" class="mb-3 p-3 bg-light rounded-4 border" style="display:none;">
+            <label class="form-label fw-semibold d-block mb-2">Оценка текстового ответа</label>
+            <div class="mb-2">{{ qform.text_mode }}</div>
+            <div id="correct-text-wrapper" style="display:none;">
+                <label class="form-label fw-semibold">Эталонный ответ</label>
+                {{ qform.correct_text }}
+            </div>
+        </div>
+
+        <div id="options-section" class="mb-3 p-3 bg-light rounded-4 border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label fw-semibold mb-0">Варианты / элементы</label>
+                <span class="small text-muted" id="options-hint"></span>
+            </div>
+            <div id="options-container"></div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="add-option-btn">+ Добавить элемент</button>
+        </div>
+
+        <button class="btn btn-brand" type="submit">Добавить вопрос</button>
+    </form>
+</div>
+{% endif %}
+
+<h2 class="h6 fw-bold mb-3">Вопросы ({{ poll.questions.count }})</h2>
+{% if poll.questions.all %}
+<ol class="list-group mb-4 shadow-sm">
+    {% for q in poll.questions.all %}
+    <li class="list-group-item d-flex justify-content-between align-items-start">
+        <div>
+            <div class="fw-bold">
+                {{ q.text }}
+                <span class="badge text-bg-info">{{ q.points }} б.</span>
+                <span class="text-muted small">({{ q.get_qtype_display }})</span>
+                {% if q.required %}<span class="badge text-bg-secondary">Обязательный</span>{% endif %}
+                {% if q.qtype == 'text' and q.text_mode != 'none' %}
+                    <span class="badge text-bg-light border">{{ q.get_text_mode_display }}</span>
+                {% endif %}
+            </div>
+
+            {% if q.qtype == 'text' %}
+                {% if q.text_mode == 'short' and q.correct_text %}
+                    <div class="small text-success mt-1">Эталон: <strong>{{ q.correct_text }}</strong></div>
+                {% endif %}
+            {% elif q.options.all %}
+                {% if q.qtype == 'order' %}
+                    <div class="small text-success mt-1"><i class="bi bi-check2-circle me-1"></i>Правильный порядок (шаги 1 → 2 → 3…):</div>
+                {% endif %}
+                <ul class="list-unstyled small mt-1 mb-0">
+                    {% for o in q.options.all %}
+                    <li class="mb-1">
+                        {% if q.qtype == 'single' or q.qtype == 'multiple' %}
+                            {% if o.is_correct %}
+                                <i class="bi bi-check-circle-fill text-success"></i> <strong>{{ o.text }}</strong> <span class="badge text-bg-success">Верный</span>
+                            {% else %}
+                                <i class="bi bi-circle text-muted"></i> {{ o.text }}
+                            {% endif %}
+                        {% elif q.qtype == 'order' %}
+                            <span class="badge text-bg-primary">Шаг {{ forloop.counter }}</span> {{ o.text }}
+                        {% elif q.qtype == 'pair' %}
+                            <span class="fw-semibold">{{ o.text }}</span> <i class="bi bi-arrow-right"></i> {{ o.pair_match }}
+                        {% else %}
+                            {{ o.text }}
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+
+        {% if not locked %}
+        <div class="d-flex gap-2 ms-2">
+            <a href="{% url 'question_edit' poll.pk q.pk %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+            <form method="post" action="{% url 'question_delete' poll.pk q.pk %}" class="m-0">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+            </form>
+        </div>
+        {% endif %}
+    </li>
+    {% endfor %}
+</ol>
+{% else %}
+<div class="alert alert-light border text-muted mb-4">Пока нет вопросов.</div>
+{% endif %}
+
+<a href="{% url 'poll_list' %}" class="btn btn-link px-0">← К списку форм</a>
+
+{{ prev_options|json_script:"prev-options-data" }}
+{{ poll.form_type|json_script:"poll-type-data" }}
+
+{% if not locked %}
+<script>
+    const prevDataEl = document.getElementById('prev-options-data');
+    const prevOptions = prevDataEl ? JSON.parse(prevDataEl.textContent) : [];
+    const pollTypeEl = document.getElementById('poll-type-data');
+    const pollType = pollTypeEl ? JSON.parse(pollTypeEl.textContent) : 'test';
+
+    const qtypeSelect = document.getElementById('id_qtype');
+    const optionsSection = document.getElementById('options-section');
+    const textModeSection = document.getElementById('text-mode-section');
+    const correctTextWrapper = document.getElementById('correct-text-wrapper');
+    const textModeSelect = document.getElementById('id_text_mode');
+    const optionsContainer = document.getElementById('options-container');
+    const addBtn = document.getElementById('add-option-btn');
+    const optionsHint = document.getElementById('options-hint');
+
+    let optIndex = 0;
+
+    function makeRow(idx, data) {
+        const row = document.createElement('div');
+        row.className = 'option-row d-flex flex-wrap gap-2 mb-2 align-items-center';
+        const textVal = data && data.text ? data.text : '';
+        const checked = data && data.is_correct ? 'checked' : '';
+        const pairVal = data && data.pair_match ? data.pair_match : '';
+        const orderNum = data && data.order_num ? data.order_num : (idx + 1);
+        row.innerHTML = `
+            <input type="text" name="opt_text_${idx}" class="form-control flex-grow-1" style="min-width:180px" placeholder="Текст">
+            <div class="order-wrap mb-0 align-items-center gap-1" style="display:none;">
+                <label class="form-label small mb-0 text-nowrap">Шаг №</label>
+                <input type="number" name="opt_order_${idx}" min="1" class="form-control form-control-sm" style="width:75px">
+            </div>
+            <div class="form-check mb-0 correct-wrap">
+                <input class="form-check-input" type="checkbox" name="opt_correct_${idx}" value="1" id="opt_corr_${idx}" ${checked}>
+                <label class="form-check-label" for="opt_corr_${idx}">Верный</label>
+            </div>
+            <input type="text" name="opt_pair_${idx}" class="form-control pair-wrap" style="max-width:220px; display:none;" placeholder="Правая часть пары">
+            <button type="button" class="btn btn-outline-danger btn-sm remove-opt">×</button>
+        `;
+        row.querySelector('input[name^="opt_text_"]').value = textVal;
+        row.querySelector('input[name^="opt_pair_"]').value = pairVal;
+        row.querySelector('input[name^="opt_order_"]').value = orderNum;
+        return row;
+    }
+
+    function syncRowControls() {
+        const t = qtypeSelect.value;
+        optionsContainer.querySelectorAll('.option-row').forEach(row => {
+            const cw = row.querySelector('.correct-wrap');
+            const pw = row.querySelector('.pair-wrap');
+            const ow = row.querySelector('.order-wrap');
+            const textInput = row.querySelector('input[name^="opt_text_"]');
+
+            if (t === 'pair') {
+                if (cw) cw.style.display = 'none';
+                if (pw) pw.style.display = 'block';
+                if (ow) ow.style.display = 'none';
+                if (textInput) textInput.placeholder = 'Левый элемент пары';
+            } else if (t === 'single' || t === 'multiple') {
+                if (cw) cw.style.display = 'block';
+                if (pw) pw.style.display = 'none';
+                if (ow) ow.style.display = 'none';
+                if (textInput) textInput.placeholder = 'Вариант ответа';
+            } else if (t === 'order') {
+                if (cw) cw.style.display = 'none';
+                if (pw) pw.style.display = 'none';
+                if (ow) ow.style.display = 'flex';
+                if (textInput) textInput.placeholder = 'Элемент последовательности';
+            }
+        });
+    }
+
+    function ensureInitialRows() {
+        if (optionsContainer.children.length === 0) {
+            if (prevOptions.length > 0) {
+                prevOptions.forEach(opt => optionsContainer.appendChild(makeRow(optIndex++, opt)));
+            } else {
+                for (let i = 0; i < 2; i++) {
+                    optionsContainer.appendChild(makeRow(optIndex++));
+                }
+            }
+        }
+    }
+
+    function updateVisibility() {
+        const t = qtypeSelect.value;
+        if (t === 'text') {
+            textModeSection.style.display = 'block';
+            optionsSection.style.display = 'none';
+            correctTextWrapper.style.display = (textModeSelect && textModeSelect.value === 'short') ? 'block' : 'none';
+        } else {
+            textModeSection.style.display = 'none';
+            optionsSection.style.display = 'block';
+            ensureInitialRows();
+            syncRowControls();
+            if (t === 'order') {
+                optionsHint.textContent = 'Укажите номер шага (1 — первый, 2 — второй…) для каждого элемента';
+            } else if (t === 'pair') {
+                optionsHint.textContent = 'Слева — элемент, справа — его пара';
+            } else {
+                optionsHint.textContent = (pollType === 'survey')
+                    ? 'Для опроса галочки «Верный» не нужны'
+                    : 'Отметьте галочкой правильный ответ';
+            }
+        }
+    }
+
+    addBtn.addEventListener('click', function () {
+        optionsContainer.appendChild(makeRow(optIndex++));
+        syncRowControls();
+    });
+
+    optionsContainer.addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-opt')) {
+            e.target.closest('.option-row').remove();
+        }
+    });
+
+    qtypeSelect.addEventListener('change', updateVisibility);
+    if (textModeSelect) textModeSelect.addEventListener('change', updateVisibility);
+    updateVisibility();
+</script>
+{% endif %}
+{% endblock %}

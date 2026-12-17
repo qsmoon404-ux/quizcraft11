@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>QuizCraft — конструктор тестов и опросов</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background: #0b1020; color: #f8fafc; overflow-x: hidden; margin: 0; }
+        section[id] { scroll-margin-top: 80px; }
+
+        .hero {
+            position: relative;
+            padding: 90px 0 80px;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.45), transparent 35%),
+                radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.35), transparent 35%),
+                radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.30), transparent 40%),
+                #0b1020;
+        }
+        .badge-glow {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: #e2e8f0; padding: 8px 16px; border-radius: 999px;
+            font-size: 0.875rem; font-weight: 500;
+        }
+        h1.hero-title {
+            font-weight: 800; font-size: clamp(2.2rem, 5vw, 3.8rem);
+            letter-spacing: -1.5px; line-height: 1.1;
+        }
+        .gradient-text {
+            background: linear-gradient(90deg, #818cf8, #f472b6, #38bdf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .btn-hero-main {
+            background: #fff; color: #0f172a; font-weight: 700;
+            padding: 14px 32px; border-radius: 14px; border: none; transition: 0.25s;
+        }
+        .btn-hero-main:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,255,255,0.25); color: #0f172a; }
+        .btn-hero-outline {
+            border: 1px solid rgba(255,255,255,0.3); color: #fff;
+            padding: 14px 28px; border-radius: 14px; font-weight: 600;
+            background: rgba(255,255,255,0.04); transition: 0.25s; text-decoration: none;
+        }
+        .btn-hero-outline:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+        .stat-strip {
+            background: rgba(255,255,255,0.04);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 28px 0;
+        }
+        .stat-num { font-size: 2rem; font-weight: 800; color: #818cf8; }
+        .stat-label { font-size: 0.9rem; color: #94a3b8; }
+
+        .bento-card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 22px; padding: 28px; height: 100%; transition: 0.3s;
+        }
+        .bento-card:hover {
+            transform: translateY(-6px);
+            background: rgba(255,255,255,0.09);
+            border-color: rgba(129, 140, 248, 0.45);
+        }
+        .icon-badge {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; margin-bottom: 16px;
+            background: linear-gradient(135deg, rgba(99,102,241,0.35), rgba(236,72,153,0.35));
+            color: #c7d2fe;
+        }
+        .step-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px; padding: 28px; height: 100%;
+        }
+        .step-num {
+            width: 40px; height: 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #ec4899);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-weight: 800; margin-bottom: 14px;
+        }
+        .cta-glow {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+            border-radius: 28px; padding: 64px 32px;
+            box-shadow: 0 25px 60px rgba(99,102,241,0.35);
+        }
+        .accordion-button.bg-transparent:not(.collapsed) { color: #a5b4fc; background: rgba(99,102,241,0.12); box-shadow: none; }
+    </style>
+</head>
+<body>
+
+<!-- Навбар -->
+<nav class="py-3" style="position:relative; z-index:10;">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a href="{% url 'landing' %}" class="d-flex align-items-center gap-2 text-decoration-none fs-4 fw-bold">
+            <i class="bi bi-bar-chart-fill gradient-text"></i>
+            <span class="gradient-text">QuizCraft</span>
+        </a>
+        <div class="d-flex align-items-center gap-3">
+            <a href="#features" class="text-decoration-none text-light opacity-75 d-none d-md-inline">Возможности</a>
+            <a href="#how" class="text-decoration-none text-light opacity-75 d-none d-md-inline">Как это работает</a>
+            <a href="#faq" class="text-decoration-none text-light opacity-75 d-none d-md-inline">Вопросы</a>
+            <a href="{% url 'login' %}" class="btn btn-hero-outline btn-sm px-3 py-2">Войти</a>
+            <a href="{% url 'register' %}" class="btn btn-light text-dark fw-semibold btn-sm px-3 py-2 rounded-3">Регистрация</a>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6">
+                <div class="badge-glow mb-4">
+                    <i class="bi bi-stars text-warning"></i> Тесты с таймером, баллами и разными форматами заданий
+                </div>
+                <h1 class="hero-title mb-3">
+                    Конструктор тестов<br>и опросов <span class="gradient-text">QuizCraft</span>
+                </h1>
+                <p class="fs-5 text-light opacity-75 mb-4" style="max-width: 540px;">
+                    Создавайте тесты с вопросами трёх форматов: один вариант, порядок действий и сопоставление пар. Настраивайте баллы и длительность, публикуйте ссылку и смотрите честный итог — например, «4 из 6».
+                </p>
+                <div class="d-flex flex-wrap gap-3 mb-4">
+                    <a href="{% url 'register' %}" class="btn btn-hero-main">
+                        Создать первый тест <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a href="#how" class="btn btn-hero-outline">Как это работает</a>
+                </div>
+                <div class="small text-light opacity-75">
+                    <i class="bi bi-check-circle-fill text-success me-1"></i> Бесплатно
+                    <span class="mx-2">·</span>
+                    <i class="bi bi-check-circle-fill text-success me-1"></i> Доступ по ссылке
+                    <span class="mx-2">·</span>
+                    <i class="bi bi-check-circle-fill text-success me-1"></i> Без установки
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="bento-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge text-bg-success">Опубликован</span>
+                        <span class="small text-secondary">Вопрос 2 из 3</span>
+                    </div>
+                    <h5 class="fw-bold mb-3">Какие теги HTML являются парными?</h5>
+                    <div class="p-3 mb-2 rounded-3 bg-white bg-opacity-10 fw-semibold">
+                        <i class="bi bi-check2-square text-info me-2"></i> &lt;div&gt; и &lt;p&gt;
+                    </div>
+                    <div class="p-3 mb-2 rounded-3 border border-secondary text-light opacity-75">&lt;img&gt; и &lt;br&gt;</div>
+                    <div class="mt-4 p-3 rounded-3" style="background: rgba(15,23,42,0.5);">
+                        <div class="d-flex justify-content-between small text-secondary mb-1">
+                            <span>Максимум баллов</span>
+                            <span>6</span>
+                        </div>
+                        <div class="progress" style="height: 8px; background:#374151;">
+                            <div class="progress-bar bg-info" style="width: 66%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Полоса цифр -->
+<section class="stat-strip">
+    <div class="container">
+        <div class="row text-center g-4">
+            <div class="col-6 col-md-3">
+                <div class="stat-num">3</div>
+                <div class="stat-label">Формата вопросов: один вариант, порядок, пары</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-num">4 из 6</div>
+                <div class="stat-label">Пример итога по баллам за вопросы</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-num">Таймер</div>
+                <div class="stat-label">Отсчёт идёт на сервере и не сбрасывается при обновлении</div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="stat-num">0–100%</div>
+                <div class="stat-label">Понятный процент и статус участника</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Возможности -->
+<section class="py-5" id="features">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <span class="badge-glow mb-2">Возможности</span>
+            <h2 class="fw-bold display-6 mt-3">Всё для серьёзного тестирования</h2>
+            <p class="text-secondary mx-auto" style="max-width: 620px;">
+                Три обязательных формата вопросов, баллы, таймер и серверные правила, которые нельзя обойти из браузера.
+            </p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4">
+                <div class="bento-card">
+                    <div class="icon-badge"><i class="bi bi-ui-checks"></i></div>
+                    <h5 class="fw-bold">Один вариант</h5>
+                    <p class="text-secondary mb-0">Участник выбирает один ответ из списка. Автор отмечает правильный вариант галочкой «Верный».</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="bento-card">
+                    <div class="icon-badge"><i class="bi bi-sort-numeric-up"></i></div>
+                    <h5 class="fw-bold">Порядок действий</h5>
+                    <p class="text-secondary mb-0">Участник расставляет шаги в нужном порядке: например, изменить файл → сохранить → обновить страницу. Автор задаёт правильную последовательность.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="bento-card">
+                    <div class="icon-badge"><i class="bi bi-arrow-left-right"></i></div>
+                    <h5 class="fw-bold">Сопоставление пар</h5>
+                    <p class="text-secondary mb-0">Участник связывает элементы двух списков: HTML, CSS и JavaScript — с их назначением. Автор задаёт правильные пары.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="bento-card">
+                    <div class="icon-badge"><i class="bi bi-calculator"></i></div>
+                    <h5 class="fw-bold">Баллы за каждый вопрос</h5>
+                    <p class="text-secondary mb-0">Автор задаёт максимальный балл: 1, 2, 3… Вопрос получает полный балл при правильном ответе и ноль в остальных случаях. Итог — «4 из 6».</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="bento-card">
+                    <div class="icon-badge"><i class="bi bi-stopwatch"></i></div>
+                    <h5 class="fw-bold">Таймер попытки</h5>
+                    <p class="text-secondary mb-0">Отсчёт начинается по кнопке «Начать тест». Время окончания хранится на сервере. После истечения лимита отправка ответа отклоняется.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="bento-card">
+                    <div class="icon-badge"><i class="bi bi-shield-lock"></i></div>
+                    <h5 class="fw-bold">Защита и история</h5>
+                    <p class="text-secondary mb-0">Ключи не передаются до отправки, шаги и пары перемешиваются. После первого ответа форма закрепляется — для правок автор создаёт копию без ответов.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Как это работает -->
+<section class="py-5" id="how" style="background: rgba(255,255,255,0.02);">
+    <div class="container py-4">
+        <div class="text-center mb-5">
+            <span class="badge-glow mb-2">Процесс</span>
+            <h2 class="fw-bold display-6 mt-3">От идеи до результата за 4 шага</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-num">1</div>
+                    <h5 class="fw-bold">Настройте тест</h5>
+                    <p class="text-secondary small mb-0">Укажите название, тип формы и длительность. Добавьте три вопроса разных форматов на 1, 2 и 3 балла.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-num">2</div>
+                    <h5 class="fw-bold">Опубликуйте</h5>
+                    <p class="text-secondary small mb-0">Скопируйте ссылку и откройте её в инкогнито. Черновик гостям недоступен, опубликованная форма открывается сразу.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-num">3</div>
+                    <h5 class="fw-bold">Пройдите с таймером</h5>
+                    <p class="text-secondary small mb-0">Начните попытку по кнопке. Обновление страницы не сбрасывает отсчёт. После лимита сервер отклонит ответ.</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="step-card">
+                    <div class="step-num">4</div>
+                    <h5 class="fw-bold">Получите итог</h5>
+                    <p class="text-secondary small mb-0">Ответьте верно на 1 и 3 балла, ошибитесь в вопросе на 2 — сервис покажет «4 из 6». Изменения после первого ответа заблокированы.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="pb-5">
+    <div class="container">
+        <div class="cta-glow text-center">
+            <h2 class="fw-bold display-6 mb-3">Готовы проверить знания?</h2>
+            <p class="fs-5 mb-4 opacity-90">Зарегистрируйтесь и создайте свой первый тест за пару минут.</p>
+            <a href="{% url 'register' %}" class="btn btn-light btn-lg text-dark fw-bold px-5 py-3 rounded-4">
+                Начать бесплатно <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- FAQ -->
+<section class="py-5" id="faq">
+    <div class="container" style="max-width: 820px;">
+        <div class="text-center mb-4">
+            <span class="badge-glow mb-2">FAQ</span>
+            <h2 class="fw-bold display-6 mt-3">Частые вопросы</h2>
+        </div>
+        <div class="accordion accordion-flush" id="faqAcc">
+            <div class="accordion-item bg-transparent text-light border-secondary">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-transparent text-light" type="button" data-bs-toggle="collapse" data-bs-target="#f1">
+                        Как считается итоговый балл?
+                    </button>
+                </h2>
+                <div id="f1" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+                    <div class="accordion-body text-secondary">
+                        У каждого вопроса свой максимальный балл (например, 1, 2 и 3). Полный балл начисляется только за полностью правильный ответ, иначе — 0. Итог выводится в формате «4 из 6» и в процентах.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item bg-transparent text-light border-secondary">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-transparent text-light" type="button" data-bs-toggle="collapse" data-bs-target="#f2">
+                        Что будет, если обновить страницу во время теста?
+                    </button>
+                </h2>
+                <div id="f2" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+                    <div class="accordion-body text-secondary">
+                        Таймер продолжит идти с того же момента, потому что время окончания попытки хранится на сервере. После истечения лимита сервер покажет «Время вышло» и не примет ответ.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item bg-transparent text-light border-secondary">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-transparent text-light" type="button" data-bs-toggle="collapse" data-bs-target="#f3">
+                        Можно ли изменить тест после первого ответа?
+                    </button>
+                </h2>
+                <div id="f3" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+                    <div class="accordion-body text-secondary">
+                        Нет. После первого принятого ответа сервер блокирует изменение типа формы, вопросов, ключей, баллов и длительности. Чтобы внести правки, автор создаёт копию без ответов — исходные результаты сохраняются.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item bg-transparent text-light border-secondary">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-transparent text-light" type="button" data-bs-toggle="collapse" data-bs-target="#f4">
+                        Нужно ли участнику регистрироваться?
+                    </button>
+                </h2>
+                <div id="f4" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+                    <div class="accordion-body text-secondary">
+                        По умолчанию участник может пройти опубликованную форму по ссылке без регистрации. Автор может включить флаг «Только для зарегистрированных пользователей», и тогда гостю будет предложено войти или создать аккаунт.
+                    </div>
+                </div>
+            </div>
+            <div class="accordion-item bg-transparent text-light border-secondary">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed bg-transparent text-light" type="button" data-bs-toggle="collapse" data-bs-target="#f5">
+                        Что происходит после закрытия формы?
+                    </button>
+                </h2>
+                <div id="f5" class="accordion-collapse collapse" data-bs-parent="#faqAcc">
+                    <div class="accordion-body text-secondary">
+                        Закрытая форма не принимает новые ответы — даже из вкладки, открытой до закрытия. По ссылке показывается заглушка, а сервер отклоняет отправку.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

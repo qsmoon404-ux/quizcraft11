@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}{{ poll.title }}{% endblock %}
+{% block content %}
+<div class="glass-card p-4 p-md-5 fade-up">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+            <span class="badge text-bg-primary rounded-pill mb-2">
+                {% if poll.form_type == 'test' %}Тест{% else %}Опрос{% endif %}
+            </span>
+            <h1 class="h3 fw-bold mb-1">{{ poll.title }}</h1>
+            {% if poll.description %}
+                <p class="text-muted mb-0">{{ poll.description }}</p>
+            {% endif %}
+        </div>
+
+        {% if remaining_seconds is not None %}
+        <div class="text-end">
+            <div class="small text-muted">Осталось времени</div>
+            <div id="timerBox" class="fw-bold fs-3 text-danger" data-seconds="{{ remaining_seconds }}">--:--</div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if remaining_seconds is not None %}
+    <div class="alert alert-warning py-2 small">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Не обновляйте и не закрывайте страницу без необходимости: таймер продолжает идти на сервере.
+    </div>
+    {% endif %}
+
+    <form method="post" id="quizForm" novalidate>
+        {% csrf_token %}
+
+        {% for item in rendered_questions %}
+        {% with q=item.q %}
+        <div class="p-4 mb-4 rounded-4 bg-light border question-block" data-qid="{{ q.id }}">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="fw-bold fs-5">
+                    <span class="badge text-bg-dark rounded-circle me-2">{{ forloop.counter }}</span>
+                    {{ q.text }}
+                    {% if q.required %}<span class="text-danger">*</span>{% endif %}
+                </div>
+                <div class="text-end">
+                    <span class="badge text-bg-light border">{{ q.get_qtype_display }}</span>
+                    {% if poll.form_type == 'test' %}
+                        <span class="badge text-bg-info">{{ q.points }} балл(ов)</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if q.qtype == 'text' %}
+                <textarea name="q_{{ q.id }}" rows="4" class="form-control q-input" placeholder="Введите ответ..." {% if q.required %}required{% endif %}></textarea>
+
+            {% elif q.qtype == 'single' or q.qtype == 'multiple' %}
+                {% for o in item.single %}
+                <label class="d-flex align-items-center gap-3 p-3 mb-2 rounded-3 bg-white border option-label" style="cursor:pointer;">
+                    <input class="form-check-input mt-0 q-input"
+                           type="{% if q.qtype == 'single' %}radio{% else %}checkbox{% endif %}"
+                           name="q_{{ q.id }}" value="{{ o.id }}">
+                    <span class="fw-medium">{{ o.text }}</span>
+                </label>
+                {% endfor %}
+
+            {% elif q.qtype == 'order' %}
+                <div class="small text-muted mb-2">
+                    Расставьте шаги в правильной последовательности (кнопками ↑ и ↓). Сверху — первый шаг.
+                </div>
+                <div class="order-list" data-order-qid="{{ q.id }}">
+                    {% for o in item.order_items %}
+                    <div class="order-item d-flex align-items-center gap-2 p-2 mb-2 rounded-3 bg-white border" data-opt-id="{{ o.id }}">
+                        <span class="badge text-bg-secondary order-pos"></span>
+                        <span class="fw-medium flex-grow-1">{{ o.text }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Выше">↑</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Ниже">↓</button>
+                    </div>
+                    {% endfor %}
+                </div>
+                <input type="hidden" name="q_{{ q.id }}_order" id="order_input_{{ q.id }}" value="">
+
+            {% elif q.qtype == 'pair' %}
+                <div class="small text-muted mb-2">
+                    Сопоставьте каждый элемент слева с подходящим вариантом справа.
+                </div>
+                {% for left in item.pair_left %}
+                <div class="d-flex flex-wrap align-items-center gap-2 p-2 mb-2 rounded-3 bg-white border">
+                    <span class="fw-semibold" style="min-width: 140px;">{{ left.text }}</span>
+                    <i class="bi bi-arrow-right text-muted"></i>
+                    <input type="hidden" name="q_{{ q.id }}_left_id" value="{{ left.id }}">
+                    <select name="q_{{ q.id }}_pair" class="form-select flex-grow-1" style="max-width: 300px;">
+                        <option value="">— выберите пару —</option>
+                        {% for right_text in item.pair_right %}
+                            <option value="{{ right_text }}">{{ right_text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if errors %}
+                {% for key, msg in errors.items %}
+                    {% if key == q.id %}
+                        <div class="text-danger small fw-semibold mt-2"><i class="bi bi-exclamation-circle me-1"></i>{{ msg }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </div>
+        {% endwith %}
+        {% endfor %}
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-2">
+            <span class="small text-muted"><i class="bi bi-shield-lock me-1"></i> Отправка проверяется на сервере</span>
+            <button class="btn btn-brand btn-lg px-5" type="submit" id="submitBtn">
+                Отправить ответы <i class="bi bi-send ms-1"></i>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+    // --- Настройка списков «Порядок действий» ---
+    document.querySelectorAll('.order-list').forEach(function (list) {
+        const qid = list.dataset.orderQid;
+        const hidden = document.getElementById('order_input_' + qid);
+
+        function refreshOrder() {
+            const items = Array.from(list.querySelectorAll('.order-item'));
+            items.forEach((el, i) => {
+                el.querySelector('.order-pos').textContent = (i + 1);
+            });
+            const ids = items.map(el => el.dataset.optId);
+            if (hidden) hidden.value = ids.join(',');
+        }
+
+        list.addEventListener('click', function (e) {
+            const item = e.target.closest('.order-item');
+            if (!item) return;
+            if (e.target.classList.contains('move-up') && item.previousElementSibling) {
+                list.insertBefore(item, item.previousElementSibling);
+                refreshOrder();
+            } else if (e.target.classList.contains('move-down') && item.nextElementSibling) {
+                list.insertBefore(item.nextElementSibling, item);
+                refreshOrder();
+            }
+        });
+
+        refreshOrder();
+    });
+
+    // --- Таймер ---
+    const timerBox = document.getElementById('timerBox');
+    if (timerBox) {
+        let seconds = parseInt(timerBox.dataset.seconds, 10);
+        function renderTimer() {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            timerBox.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+        renderTimer();
+
+        const timerId = setInterval(function () {
+            seconds--;
+            if (seconds <= 0) {
+                clearInterval(timerId);
+                timerBox.textContent = '00:00';
+                const btn = document.getElementById('submitBtn');
+                if (btn) btn.disabled = true;
+                // Автоотправка, чтобы сервер показал экран «Время вышло»
+                const form = document.getElementById('quizForm');
+                if (form) form.submit();
+                return;
+            }
+            renderTimer();
+        }, 1000);
+    }
+</script>
+{% endblock %}

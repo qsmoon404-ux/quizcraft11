@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="card shadow-sm p-4">
+    <h1 class="h4">Удалить опрос?</h1>
+    <p>Вы удаляете «<strong>{{ poll.title }}</strong>». Это действие необратимо.</p>
+    <form method="post">{% csrf_token %}<button class="btn btn-danger">Да, удалить</button> <a href="{% url 'poll_edit' poll.pk %}" class="btn btn-link">Отмена</a></form>
+</div>
+{% endblock %}

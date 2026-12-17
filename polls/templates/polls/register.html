@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="glass-card p-5">
+            <h2 class="fw-bold mb-4 text-center">Создать аккаунт</h2>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next }}">
+
+                <!-- Поле логина -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">{{ form.username.label }}</label>
+                    {{ form.username }}
+                    <div class="form-text small text-muted">{{ form.username.help_text }}</div>
+                    {% for error in form.username.errors %}
+                        <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Поле пароля 1 -->
+                <div class="mb-3 position-relative">
+                    <label class="form-label fw-semibold">{{ form.password1.label }}</label>
+                    {{ form.password1 }}
+                    <i class="bi bi-eye-slash position-absolute text-muted" id="toggleRegPass1" style="top: 42px; right: 15px; cursor: pointer; font-size: 1.2rem; z-index: 10;"></i>
+                    {% for error in form.password1.errors %}
+                        <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <!-- Поле пароля 2 -->
+                <div class="mb-4 position-relative">
+                    <label class="form-label fw-semibold">{{ form.password2.label }}</label>
+                    {{ form.password2 }}
+                    <i class="bi bi-eye-slash position-absolute text-muted" id="toggleRegPass2" style="top: 42px; right: 15px; cursor: pointer; font-size: 1.2rem; z-index: 10;"></i>
+                    {% for error in form.password2.errors %}
+                        <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <button class="btn btn-brand w-100 py-2 fs-5" type="submit">Зарегистрироваться</button>
+            </form>
+
+            <p class="mt-4 text-center text-muted">
+                Уже есть аккаунт?
+                <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="fw-semibold text-decoration-none">Войти</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- СКРИПТ ДЛЯ ГЛАЗИКОВ -->
+<script>
+    function setupPasswordToggle(iconId, inputId) {
+        document.getElementById(iconId).addEventListener('click', function () {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                this.classList.remove('bi-eye-slash');
+                this.classList.add('bi-eye');
+            } else {
+                input.type = 'password';
+                this.classList.remove('bi-eye');
+                this.classList.add('bi-eye-slash');
+            }
+        });
+    }
+    setupPasswordToggle('toggleRegPass1', 'id_password1');
+    setupPasswordToggle('toggleRegPass2', 'id_password2');
+</script>
+{% endblock %}

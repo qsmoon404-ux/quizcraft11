@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Новая форма{% endblock %}
+{% block content %}
+<div class="row g-4 fade-up">
+    <div class="col-lg-7">
+        <div class="glass-card p-4 p-md-5">
+            <span class="badge text-bg-primary rounded-pill mb-2">Шаг 1 из 2</span>
+            <h1 class="h3 fw-bold mb-2">Создание теста или опроса</h1>
+            <p class="text-muted mb-4">Укажите название, тип формы и при необходимости длительность теста. Затем перейдёте к вопросам.</p>
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">{{ form.title.label }} <span class="text-danger">*</span></label>
+                    {{ form.title }}
+                    {% for e in form.title.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">{{ form.description.label }}</label>
+                    {{ form.description }}
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Тип формы</label>
+                        {{ form.form_type }}
+                    </div>
+                    <div class="col-md-6" id="duration-block">
+                        <label class="form-label fw-semibold">Длительность теста (мин.)</label>
+                        {{ form.duration_minutes }}
+                        <div class="form-text">0 или пусто — без таймера. Для опроса таймер не используется.</div>
+                    </div>
+                </div>
+
+                <!-- ЧЕКБОКС: ТОЛЬКО ДЛЯ ЗАРЕГИСТРИРОВАННЫХ -->
+                <div class="form-check mb-4">
+                    {{ form.require_auth }}
+                    <label class="form-check-label" for="id_require_auth">
+                        Только для зарегистрированных пользователей (гостям вход запрещён)
+                    </label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button class="btn btn-brand px-4 py-2" type="submit">
+                        Создать и перейти к вопросам <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                    <a href="{% url 'poll_list' %}" class="btn btn-outline-secondary">Отмена</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="glass-card p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-info-circle text-primary me-1"></i> Подсказка</h5>
+            <ul class="text-muted small mb-0 ps-3">
+                <li class="mb-2"><strong>Тест</strong> — вопросы с баллами: один вариант, порядок действий, сопоставление пар, а также расширенные форматы.</li>
+                <li class="mb-2"><strong>Опрос</strong> — простой сбор мнений, в сводке показываются голоса по вариантам.</li>
+                <li class="mb-2">Максимальный балл задаётся для каждого вопроса отдельно.</li>
+                <li>Если включить «Только для зарегистрированных», гостям при открытии ссылки будет предложено войти или создать аккаунт.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    const formType = document.getElementById('id_form_type');
+    const durationBlock = document.getElementById('duration-block');
+    function toggleDuration() {
+        durationBlock.style.opacity = (formType.value === 'survey') ? '0.4' : '1';
+    }
+    formType.addEventListener('change', toggleDuration);
+    toggleDuration();
+</script>
+{% endblock %}

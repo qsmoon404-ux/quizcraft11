@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="glass-card text-center p-5 mt-4 fade-up">
+    <div class="display-3 text-success mb-2"><i class="bi bi-patch-check-fill"></i></div>
+    <h2 class="h3 fw-bold">Ответы успешно отправлены!</h2>
+    <p class="text-muted mb-4">
+        {% if poll.form_type == 'survey' %}
+            Опрос «{{ poll.title }}» пройден.
+        {% else %}
+            Тест «{{ poll.title }}» пройден.
+        {% endif %}
+    </p>
+
+    {% if poll.form_type == 'survey' %}
+        <div class="alert alert-success d-inline-block px-5 py-4 rounded-4 shadow-sm">
+            <h4 class="mb-1"><i class="bi bi-check2-circle me-1"></i> Спасибо! Ваши ответы отправлены.</h4>
+            <p class="mb-0 small text-muted">Результаты опроса доступны автору в разделе «Результаты».</p>
+        </div>
+
+    {% elif response.max_score > 0 %}
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3 score-ring"
+             data-percent="{{ percent }}"
+             data-max="{{ response.max_score }}"
+             data-score="{{ response.score }}">
+            <div class="rounded-circle bg-white d-flex align-items-center justify-content-center fw-bold fs-3 score-inner"
+                 style="width: 108px; height: 108px;">
+                {{ percent }}%
+            </div>
+        </div>
+
+        <div class="fs-5 mb-1">
+            Ваш балл: <strong>{{ response.score|floatformat:"-2" }}</strong> из {{ response.max_score|floatformat:"-2" }}
+        </div>
+
+        <div id="resultStatus" class="fw-semibold mb-4"></div>
+
+    {% else %}
+        <div class="alert alert-secondary d-inline-block px-4 rounded-4">
+            Ответы сохранены. В этой форме нет автоматически оцениваемых вопросов.
+        </div>
+    {% endif %}
+
+    <div class="mt-4">
+        <a href="{% url 'poll_catalog' %}" class="btn btn-brand px-4 py-2">Вернуться в каталог</a>
+    </div>
+</div>
+
+{% if response.max_score > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<script>
+    document.querySelectorAll('.score-ring').forEach(function (ring) {
+        const pct = Math.max(0, Math.min(100, parseInt(ring.dataset.percent, 10) || 0));
+        const maxScore = parseFloat(ring.dataset.max) || 0;
+        const inner = ring.querySelector('.score-inner');
+
+        let color = '#ef4444';
+        let statusText = 'Пока слабовато. Попробуйте пройти ещё раз!';
+        let statusClass = 'text-danger';
+
+        if (pct >= 100) {
+            color = '#10b981';
+            statusText = 'Отлично! Идеальный результат!';
+            statusClass = 'text-success';
+        } else if (pct >= 60) {
+            color = '#f59e0b';
+            statusText = 'Хорошо! Вы успешно прошли тест.';
+            statusClass = 'text-warning';
+        }
+
+        ring.style.width = '150px';
+        ring.style.height = '150px';
+        if (inner) inner.style.color = color;
+
+        const statusEl = document.getElementById('resultStatus');
+        if (statusEl) {
+            statusEl.textContent = statusText;
+            statusEl.className = 'fw-semibold mb-4 ' + statusClass;
+        }
+
+        const duration = 900;
+        const start = performance.now();
+        function animate(now) {
+            const progress = Math.min((now - start) / duration, 1);
+            const val = Math.round(pct * progress);
+            ring.style.background = 'conic-gradient(' + color + ' ' + val + '%, #e2e8f0 0)';
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            }
+        }
+        requestAnimationFrame(animate);
+
+        if (maxScore > 0 && pct >= 60 && typeof confetti === 'function') {
+            confetti({
+                particleCount: 130,
+                spread: 75,
+                origin: { y: 0.6 }
+            });
+            setTimeout(function () {
+                confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 } });
+            }, 250);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Результаты: {{ poll.title }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3">
+    <h1 class="h4">Результаты: {{ poll.title }}</h1>
+    <a href="{% url 'poll_edit' poll.pk %}" class="btn btn-outline-secondary btn-sm">Назад к форме</a>
+</div>
+
+<div class="alert alert-info shadow-sm">
+    {% if poll.form_type == 'test' %}
+        Всего попыток: <strong>{{ total }}</strong>
+    {% else %}
+        Всего ответов: <strong>{{ total }}</strong>
+    {% endif %}
+</div>
+
+<div class="glass-card p-0 mb-4 overflow-hidden">
+    <div class="p-3 bg-dark text-white fw-bold">
+        {% if poll.form_type == 'test' %}Кто выполнил и сколько набрал{% else %}Ответы участников{% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Участник</th>
+                    <th>Дата</th>
+                    {% if poll.form_type == 'test' %}<th>Баллы</th>{% endif %}
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in responses_data %}
+                <tr>
+                    <td class="fw-semibold"><i class="bi bi-person"></i> {{ item.username }}</td>
+                    <td class="text-muted small">{{ item.response.submitted_at|date:"d.m.Y H:i" }}</td>
+                    {% if poll.form_type == 'test' %}
+                    <td>
+                        {% if item.response.max_score > 0 %}
+                            <strong>{{ item.response.score|floatformat:"-2" }}</strong> из {{ item.response.max_score|floatformat:"-2" }}
+                        {% else %}—{% endif %}
+                    </td>
+                    {% endif %}
+                    <td><span class="badge {{ item.status_class }}">{{ item.status_label }}</span></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-3">Пока нет ответов.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<h5 class="fw-bold mb-3">Статистика по вопросам</h5>
+{% for item in results %}
+<div class="glass-card p-3 mb-3">
+    <h2 class="h6 fw-bold mb-2">{{ item.question.text }}</h2>
+    <div class="small text-muted mb-2">Тип: {{ item.question.get_qtype_display }} · ответов: {{ item.total }}</div>
+
+    {% if item.question.qtype == 'text' %}
+        <ul class="mb-0">
+            {% for t in item.texts %}<li>{{ t }}</li>{% empty %}<li class="text-muted">Нет ответов</li>{% endfor %}
+        </ul>
+    {% elif item.question.qtype == 'order' %}
+        <ol class="mb-0">
+            {% for opt in item.options %}<li>{{ opt.text }}</li>{% endfor %}
+        </ol>
+    {% elif item.question.qtype == 'pair' %}
+        <ul class="mb-0">
+            {% for opt in item.options %}<li><strong>{{ opt.text }}</strong> — {{ opt.pair_match }}</li>{% endfor %}
+        </ul>
+    {% else %}
+        {% for opt in item.options %}
+        <div class="mb-2">
+            <div class="d-flex justify-content-between small mb-1">
+                <span>{% if opt.is_correct %}<i class="bi bi-check-circle-fill text-success"></i> {% endif %}{{ opt.text }}</span>
+                <span class="text-muted">{{ opt.cnt }} ({{ opt.percentage }}%)</span>
+            </div>
+            <div class="progress" style="height:6px;">
+                <div class="progress-bar {% if opt.is_correct %}bg-success{% else %}bg-primary{% endif %}" data-width="{{ opt.percentage }}"></div>
+            </div>
+        </div>
+        {% endfor %}
+    {% endif %}
+</div>
+{% endfor %}
+
+<script>
+    document.querySelectorAll('.progress-bar[data-width]').forEach(function (bar) {
+        bar.style.width = bar.getAttribute('data-width') + '%';
+    });
+</script>
+{% endblock %}

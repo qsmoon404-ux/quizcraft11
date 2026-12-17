@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Доступ к тесту — {{ poll.title }}{% endblock %}
+{% block content %}
+<div class="glass-card p-5 text-center fade-up" style="max-width: 620px; margin: 40px auto;">
+    <div class="display-4 text-primary mb-3"><i class="bi bi-person-lock"></i></div>
+    <h1 class="h3 fw-bold mb-2">{{ poll.title }}</h1>
+    {% if poll.description %}
+        <p class="text-muted mb-4">{{ poll.description }}</p>
+    {% endif %}
+
+    {% if require_auth %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            Этот тест доступен <strong>только зарегистрированным пользователям</strong>.
+            Пожалуйста, войдите или создайте аккаунт, чтобы пройти его.
+        </div>
+        <div class="d-flex justify-content-center gap-3 mt-4 flex-wrap">
+            <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-brand px-4">Войти</a>
+            <a href="{% url 'register' %}?next={{ request.path|urlencode }}" class="btn btn-outline-primary px-4">Зарегистрироваться</a>
+        </div>
+    {% else %}
+        <p class="text-muted mb-4">
+            Вы можете пройти тест как гость или войти под своим аккаунтом, чтобы сохранить результат за собой.
+        </p>
+        <div class="d-flex flex-column flex-sm-row justify-content-center gap-3 mt-4">
+            <form method="post" class="m-0">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="guest">
+                <button class="btn btn-brand px-4" type="submit">Продолжить как гость</button>
+            </form>
+            <a href="{% url 'login' %}?next={{ request.path|urlencode }}" class="btn btn-outline-primary px-4">Войти</a>
+            <a href="{% url 'register' %}?next={{ request.path|urlencode }}" class="btn btn-outline-secondary px-4">Зарегистрироваться</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

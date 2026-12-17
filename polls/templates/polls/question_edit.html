@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% block title %}Редактировать вопрос{% endblock %}
+{% block content %}
+<div class="mb-3">
+    <h1 class="h4 mb-0">Редактировать вопрос</h1>
+</div>
+
+<div class="glass-card p-4 mb-4">
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Текст вопроса <span class="text-danger">*</span></label>
+            {{ form.text }}
+            {% for e in form.text.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-5">
+                <label class="form-label fw-semibold">Тип вопроса</label>
+                {{ form.qtype }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Максимальный балл</label>
+                {{ form.points }}
+            </div>
+            <div class="col-md-4 form-check mt-4 pt-2">
+                {{ form.required }} <label class="form-check-label">Обязательный</label>
+            </div>
+        </div>
+
+        <div id="text-mode-section" class="mb-3 p-3 bg-light rounded-4 border" style="display:none;">
+            <label class="form-label fw-semibold d-block mb-2">Оценка текстового ответа</label>
+            <div class="mb-2">{{ form.text_mode }}</div>
+            <div id="correct-text-wrapper" style="display:none;">
+                <label class="form-label fw-semibold">Эталонный ответ</label>
+                {{ form.correct_text }}
+            </div>
+        </div>
+
+        <div id="options-section" class="mb-3 p-3 bg-light rounded-4 border">
+            <label class="form-label fw-semibold d-block mb-1" id="options-title">Варианты / элементы</label>
+            <div class="small text-muted mb-2" id="options-hint"></div>
+            <div id="options-container">
+                {% for opt in options %}
+                <div class="option-row d-flex flex-wrap gap-2 mb-2 align-items-center">
+                    {% if opt.id %}<input type="hidden" name="opt_id_{{ forloop.counter0 }}" value="{{ opt.id }}">{% endif %}
+                    <input type="text" name="opt_text_{{ forloop.counter0 }}" value="{{ opt.text }}" class="form-control flex-grow-1" style="min-width:180px">
+                    <div class="order-wrap mb-0 align-items-center gap-1" style="display:none;">
+                        <label class="form-label small mb-0 text-nowrap">Шаг №</label>
+                        <input type="number" name="opt_order_{{ forloop.counter0 }}" value="{{ opt.order_num|default:forloop.counter }}" min="1" class="form-control form-control-sm" style="width:75px;">
+                    </div>
+                    <div class="form-check mb-0 correct-wrap">
+                        <input class="form-check-input" type="checkbox" name="opt_correct_{{ forloop.counter0 }}" value="1" id="opt_corr_{{ forloop.counter0 }}" {% if opt.is_correct %}checked{% endif %}>
+                        <label class="form-check-label" for="opt_corr_{{ forloop.counter0 }}">Верный</label>
+                    </div>
+                    <input type="text" name="opt_pair_{{ forloop.counter0 }}" value="{{ opt.pair_match }}" class="form-control pair-wrap" style="max-width:220px; display:none;" placeholder="Правая часть пары">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-opt">×</button>
+                </div>
+                {% empty %}
+                <div class="option-row d-flex flex-wrap gap-2 mb-2 align-items-center">
+                    <input type="text" name="opt_text_0" class="form-control flex-grow-1" style="min-width:180px">
+                    <div class="order-wrap mb-0 align-items-center gap-1" style="display:none;">
+                        <label class="form-label small mb-0 text-nowrap">Шаг №</label>
+                        <input type="number" name="opt_order_0" value="1" min="1" class="form-control form-control-sm" style="width:75px;">
+                    </div>
+                    <div class="form-check mb-0 correct-wrap">
+                        <input class="form-check-input" type="checkbox" name="opt_correct_0" value="1" id="opt_corr_0">
+                        <label class="form-check-label" for="opt_corr_0">Верный</label>
+                    </div>
+                    <input type="text" name="opt_pair_0" class="form-control pair-wrap" style="max-width:220px; display:none;" placeholder="Правая часть пары">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-opt">×</button>
+                </div>
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="add-option-btn" data-start-index="{% if options %}{{ options|length }}{% else %}1{% endif %}">+ Добавить элемент</button>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-brand" type="submit">Сохранить изменения</button>
+            <a href="{% url 'poll_edit' poll.pk %}" class="btn btn-link">Отмена</a>
+        </div>
+    </form>
+
+    <div class="mt-3 pt-3 border-top">
+        <a href="{% url 'poll_edit' poll.pk %}" class="btn btn-outline-secondary btn-sm">← Назад к опросу</a>
+    </div>
+</div>
+
+<script>
+    const qtypeSelect = document.getElementById('id_qtype');
+    const optionsSection = document.getElementById('options-section');
+    const textModeSection = document.getElementById('text-mode-section');
+    const correctTextWrapper = document.getElementById('correct-text-wrapper');
+    const textModeSelect = document.getElementById('id_text_mode');
+    const optionsContainer = document.getElementById('options-container');
+    const addBtn = document.getElementById('add-option-btn');
+    const optionsHint = document.getElementById('options-hint');
+    let optIndex = parseInt(addBtn.dataset.startIndex || '1', 10);
+
+    function syncRowControls() {
+        const t = qtypeSelect.value;
+        optionsContainer.querySelectorAll('.option-row').forEach(row => {
+            const cw = row.querySelector('.correct-wrap');
+            const pw = row.querySelector('.pair-wrap');
+            const ow = row.querySelector('.order-wrap');
+            const textInput = row.querySelector('input[name^="opt_text_"]');
+
+            if (t === 'pair') {
+                if (cw) cw.style.display = 'none';
+                if (pw) pw.style.display = 'block';
+                if (ow) ow.style.display = 'none';
+                if (textInput) textInput.placeholder = 'Левый элемент пары';
+            } else if (t === 'single' || t === 'multiple') {
+                if (cw) cw.style.display = 'block';
+                if (pw) pw.style.display = 'none';
+                if (ow) ow.style.display = 'none';
+                if (textInput) textInput.placeholder = 'Вариант ответа';
+            } else if (t === 'order') {
+                if (cw) cw.style.display = 'none';
+                if (pw) pw.style.display = 'none';
+                if (ow) ow.style.display = 'flex';
+                if (textInput) textInput.placeholder = 'Элемент последовательности';
+            }
+        });
+    }
+
+    function updateVisibility() {
+        const t = qtypeSelect.value;
+        if (t === 'text') {
+            textModeSection.style.display = 'block';
+            optionsSection.style.display = 'none';
+            correctTextWrapper.style.display = (textModeSelect && textModeSelect.value === 'short') ? 'block' : 'none';
+        } else {
+            textModeSection.style.display = 'none';
+            optionsSection.style.display = 'block';
+            syncRowControls();
+            if (t === 'order') {
+                optionsHint.textContent = 'Укажите номер шага (1 — первый, 2 — второй…) для каждого элемента — это и есть правильный ответ.';
+            } else if (t === 'pair') {
+                optionsHint.textContent = 'Заполните левый элемент и его пару справа.';
+            } else {
+                optionsHint.textContent = 'Отметьте галочкой «Верный» правильный ответ.';
+            }
+        }
+    }
+
+    addBtn.addEventListener('click', function () {
+        const row = document.createElement('div');
+        row.className = 'option-row d-flex flex-wrap gap-2 mb-2 align-items-center';
+        row.innerHTML = `
+            <input type="text" name="opt_text_${optIndex}" class="form-control flex-grow-1" style="min-width:180px">
+            <div class="order-wrap mb-0 align-items-center gap-1" style="display:none;">
+                <label class="form-label small mb-0 text-nowrap">Шаг №</label>
+                <input type="number" name="opt_order_${optIndex}" value="${optIndex + 1}" min="1" class="form-control form-control-sm" style="width:75px;">
+            </div>
+            <div class="form-check mb-0 correct-wrap">
+                <input class="form-check-input" type="checkbox" name="opt_correct_${optIndex}" value="1" id="opt_corr_${optIndex}">
+                <label class="form-check-label" for="opt_corr_${optIndex}">Верный</label>
+            </div>
+            <input type="text" name="opt_pair_${optIndex}" class="form-control pair-wrap" style="max-width:220px; display:none;" placeholder="Правая часть пары">
+            <button type="button" class="btn btn-outline-danger btn-sm remove-opt">×</button>
+        `;
+        optionsContainer.appendChild(row);
+        optIndex++;
+        syncRowControls();
+    });
+
+    optionsContainer.addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-opt')) {
+            e.target.closest('.option-row').remove();
+        }
+    });
+
+    qtypeSelect.addEventListener('change', updateVisibility);
+    if (textModeSelect) textModeSelect.addEventListener('change', updateVisibility);
+    updateVisibility();
+</script>
+{% endblock %}
